@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SIMAD — Emitir alerta</title>
+  <link rel="stylesheet" href="simad_identidade_visual_styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="anonymous"/>
+  <script>(function(){try{var t=localStorage.getItem("dc-theme")||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); if(t==='dark') document.documentElement.classList.add('theme-dark');}catch(e){}})();</script>
+  <style>
+    .compose-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:24px}
+    @media(max-width:1024px){.compose-grid{grid-template-columns:1fr}}
+    .map-box{height:420px;border-radius:14px;overflow:hidden}
+    .kpi-row{display:flex;gap:8px;flex-wrap:wrap}
+    .kpi{font-size:12px;background:var(--surface-2);padding:6px 8px;border-radius:6px}
+    .channel-list{display:flex;gap:8px;flex-wrap:wrap}
+    .preview{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px}
+    .preview h3{margin:0 0 8px 0}
+    .soft{color:var(--text-2);font-size:12px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:var(--surface-2);font-size:12px}
+    .legend-dot{width:10px;height:10px;border-radius:50%}
+    .legend{display:flex;gap:10px;flex-wrap:wrap}
+    .btn.inline{padding:6px 10px}
+  </style>
+</head>
+<body class="simad-bg">
+  <header>
+    <div class="brandbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <span>SIMAD — Defesa Civil</span>
+      </div>
+      <div class="actions" style="display:flex; gap:10px; align-items:center;">
+        <label class="theme-switch dc-theme-switch" title="Alternar tema claro/escuro">
+          <input type="checkbox" aria-label="Alternar tema claro/escuro"><span class="slider"></span><span class="label">Claro</span>
+        </label>
+        <a class="btn" href="simad_identidade_visual_monitoramento.html">Monitoramento</a>
+        <a class="btn primary" href="simad_identidade_visual_ocorrencias.html" title="Nova ocorrência">Nova ocorrência</a>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-inner">
+        <div class="tabs" role="tablist" aria-label="Navegação">
+          <a class="tab" href="index.html">Visão geral</a>
+          <a class="tab" href="simad_identidade_visual_monitoramento.html">Monitoramento</a>
+          <a class="tab" href="simad_identidade_visual_ocorrencias.html">Ocorrências</a>
+          <a class="tab" href="simad_identidade_visual_relatorios.html">Relatórios</a>
+          <a class="tab active" href="simad_identidade_visual_alerta.html">Emitir alerta</a>
+        </div>
+        <div class="quick legend">
+          <span class="chip"><span class="dot"></span> Operação normal</span>
+          <span class="chip">AWI alto</span>
+          <span class="chip">Plantão 24h</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <h1>Emitir alerta</h1>
+    <div class="compose-grid">
+      <section class="block">
+        <h2>Compor mensagem</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label class="form-label" for="al-severidade">Severidade</label>
+            <select id="al-severidade">
+              <option value="alto">Alto (vermelho)</option>
+              <option value="médio" selected>Médio (amarelo)</option>
+              <option value="baixo">Baixo (verde)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="form-label" for="al-categoria">Categoria</label>
+            <select id="al-categoria">
+              <option>Chuva intensa</option>
+              <option>Alagamento</option>
+              <option>Deslizamento</option>
+              <option>Ventos fortes</option>
+              <option>Outros</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label class="form-label" for="al-titulo">Título</label>
+            <input id="al-titulo" type="text" placeholder="Ex.: Alerta de chuva intensa nas próximas 2h" />
+          </div>
+          <div class="field full">
+            <label class="form-label" for="al-texto">Mensagem</label>
+            <textarea id="al-texto" placeholder="Texto curto, objetivo e com orientação clara à população."></textarea>
+            <div class="soft"><span id="char-count">0</span> caracteres — SMS usa blocos de 160.</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:16px">Canais</h3>
+        <div class="channel-list">
+          <label class="pill"><input type="checkbox" id="c-sms" checked/> SMS</label>
+          <label class="pill"><input type="checkbox" id="c-whats" checked/> WhatsApp</label>
+          <label class="pill"><input type="checkbox" id="c-email"/> E-mail</label>
+          <label class="pill"><input type="checkbox" id="c-push"/> Push (app)</label>
+          <label class="pill"><input type="checkbox" id="c-sirene"/> Sirene/Broadcast</label>
+        </div>
+
+        <div class="kpi-row" style="margin-top:12px">
+          <span class="kpi">Assunto: <strong id="preview-assunto">—</strong></span>
+          <span class="kpi">Segmentos SMS: <strong id="sms-segs">0</strong></span>
+          <span class="kpi">Alcance estimado: <strong id="reach">—</strong></span>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+          <a class="btn neutral inline" id="btn-preencher-exemplo">Preencher exemplo</a>
+          <a class="btn inline" id="btn-limpar">Limpar</a>
+        </div>
+      </section>
+
+      <aside class="block">
+        <h2>Alvo</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label class="form-label" for="al-bairro">Bairro (opcional)</label>
+            <input id="al-bairro" type="text" placeholder="Ex.: Botujuru" />
+          </div>
+          <div class="field">
+            <label class="form-label" for="al-raio">Raio (km)</label>
+            <input id="al-raio" type="number" step="0.5" value="1.0"/>
+          </div>
+          <div class="field full">
+            <label class="form-label">Área no mapa</label>
+            <div class="soft" style="margin-bottom:6px">Use as ferramentas para <strong>desenhar polígono</strong> ou <strong>ponto</strong>.</div>
+            <div id="map" class="map-box"></div>
+          </div>
+        </div>
+
+        <h2 style="margin-top:16px">Prévia</h2>
+        <div class="preview" id="preview">
+          <h3 id="p-title">Titulo do alerta</h3>
+          <p id="p-text">Mensagem curta e orientativa.</p>
+          <p class="soft" id="p-meta">Severidade: médio • Categoria: Chuva intensa • Área: —</p>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <a class="btn primary" id="btn-enviar">Emitir alerta</a>
+          <a class="btn" id="btn-testar">Enviar teste</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal" id="confirm" aria-hidden="true" role="dialog">
+    <div class="modal-content">
+      <h2>Confirmar envio</h2>
+      <p>Você está prestes a enviar um <strong id="c-sev">alerta</strong> para <strong id="c-area">—</strong> pelos canais <strong id="c-canais">—</strong>.</p>
+      <div class="preview" style="margin:10px 0;">
+        <h3 id="c-title">Titulo</h3>
+        <p id="c-text">Mensagem</p>
+      </div>
+      <div class="soft">* Protótipo: este envio é simulado (nenhuma mensagem real será disparada).</div>
+      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+        <a class="btn primary" id="confirm-send">Confirmar</a>
+        <a class="btn neutral" id="cancel-send">Cancelar</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>&copy; <span id="year"></span> SIMAD — Defesa Civil</footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin="anonymous"></script>
+  <script src="simad_identidade_visual_theme.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const start = [-23.207,-46.77];
+    const map = L.map('map').setView(start, 13);
+    const light = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 20});
+    const dark  = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom: 20});
+    (document.documentElement.classList.contains('theme-dark') ? dark : light).addTo(map);
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+      position:'topright',
+      draw: { polyline:false, circle:false, rectangle:false, marker:true, polygon:{showArea:true, allowIntersection:false} },
+      edit: { featureGroup: drawnItems }
+    });
+    map.addControl(drawControl);
+    map.on(L.Draw.Event.CREATED, function (e) { drawnItems.clearLayers(); drawnItems.addLayer(e.layer); updatePreview(); });
+    window.addEventListener('themechanged', (e)=>{ if(e.detail.mode==='dark'){ light.remove(); dark.addTo(map); } else { dark.remove(); light.addTo(map); } });
+
+    const $ = (s)=>document.querySelector(s);
+    const titulo=$('#al-titulo'), texto=$('#al-texto'), sev=$('#al-severidade'), cat=$('#al-categoria'), bairro=$('#al-bairro'), raio=$('#al-raio');
+
+    function smsSegments(str){ const len=(str||'').length; return len==0?0:Math.ceil(len/160); }
+    function areaResumo(){
+      let area='sem área';
+      if (bairro.value) area='bairro '+bairro.value;
+      drawnItems.eachLayer(l=>{
+        if(l.getLatLng){ const ll=l.getLatLng(); area=`ponto (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)}) • raio ${parseFloat(raio.value||0)} km`; }
+        else if(l.getLatLngs){ area='polígono desenhado'; }
+      });
+      return area;
+    }
+    function updatePreview(){
+      $('#p-title').textContent = titulo.value || 'Titulo do alerta';
+      $('#p-text').textContent  = texto.value  || 'Mensagem curta e orientativa.';
+      $('#p-meta').textContent  = `Severidade: ${sev.value} • Categoria: ${cat.value} • Área: ${areaResumo()}`;
+      $('#char-count').textContent = (texto.value||'').length;
+      $('#sms-segs').textContent   = smsSegments(texto.value);
+      $('#preview-assunto').textContent = (titulo.value||'—');
+      const baseReach = 1500; $('#reach').textContent = (areaResumo()==='sem área' ? 'municipal' : 'segmentada') + ` • ~${baseReach.toLocaleString('pt-BR')} pessoas`;
+    }
+    ['input','change','keyup'].forEach(evt=>{ [titulo,texto,sev,cat,bairro,raio].forEach(el=> el.addEventListener(evt, updatePreview)); });
+    updatePreview();
+
+    function canaisSelecionados(){ return ['c-sms','c-whats','c-email','c-push','c-sirene'].filter(id=>$('#'+id).checked).map(id=>$('#'+id).parentElement.textContent.trim()); }
+    function openConfirm(){ $('#c-sev').textContent=`alerta ${sev.value}`; $('#c-area').textContent=areaResumo(); $('#c-canais').textContent=canaisSelecionados().join(', ')||'—'; $('#c-title').textContent=titulo.value||'(Sem título)'; $('#c-text').textContent=texto.value||'(Sem mensagem)'; $('#confirm').setAttribute('aria-hidden','false'); }
+    function closeConfirm(){ $('#confirm').setAttribute('aria-hidden','true'); }
+    $('#btn-testar').addEventListener('click', openConfirm);
+    $('#btn-enviar').addEventListener('click', ()=>{ if(!(titulo.value&&texto.value)){ alert('Preencha título e mensagem.'); return; } if(canaisSelecionados().length===0){ alert('Selecione pelo menos um canal.'); return; } openConfirm(); });
+    $('#cancel-send').addEventListener('click', (e)=>{e.preventDefault(); closeConfirm();});
+    $('#confirm-send').addEventListener('click', (e)=>{ e.preventDefault(); closeConfirm(); const banner=document.createElement('div'); banner.className='toast success'; banner.textContent='Alerta registrado para envio (simulado).'; document.body.appendChild(banner); setTimeout(()=>banner.remove(),3000); });
+  </script>
+</body>
+</html>

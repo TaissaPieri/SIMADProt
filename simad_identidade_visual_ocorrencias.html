@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SIMAD - Ocorrências</title>
+  <link rel="stylesheet" href="simad_identidade_visual_styles.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.css" crossorigin="anonymous"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <!-- dc-theme-prepaint --><script>(function(){try{var t=localStorage.getItem("dc-theme")||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");if(t==="dark") document.documentElement.classList.add("theme-dark");}catch(e){}})();</script>
+</head>
+<body class="simad-bg">
+
+<header>
+  <div class="brandbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <span>SIMAD — Defesa Civil</span>
+    </div>
+    <div class="actions" style="display:flex; gap:10px; align-items:center;">
+      <label class="theme-switch dc-theme-switch" title="Alternar tema claro/escuro">
+        <input type="checkbox" aria-label="Alternar tema claro/escuro"><span class="slider"></span><span class="label">Claro</span>
+      </label>
+      <a class="btn" href="simad_identidade_visual_monitoramento.html" title="Monitoramento">Monitoramento</a>
+      <a class="btn primary" href="simad_identidade_visual_ocorrencias.html" title="Nova ocorrência">Nova ocorrência</a>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-inner">
+      <div class="tabs" role="tablist" aria-label="Navegação">
+        <a class="tab" href="index.html">Visão geral</a>
+        <a class="tab" href="simad_identidade_visual_monitoramento.html">Monitoramento</a>
+        <a class="tab active" href="simad_identidade_visual_ocorrencias.html">Ocorrências</a>
+        <a class="tab" href="simad_identidade_visual_relatorios.html">Relatórios</a>
+        <a class="tab" href="simad_identidade_visual_alerta.html">Emitir alerta</a>
+      </div>
+      <div class="quick">
+        <span class="chip"><span class="dot"></span> Operação normal</span>
+        <span class="chip">AWI alto</span>
+        <span class="chip">Plantão 24h</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <h1>Ocorrências</h1>
+  <div class="main-grid">
+    <section class="block">
+      <h2>Lista</h2>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <a class="btn primary" href="#" id="btn-new-list">Nova ocorrência</a>
+        <select id="filter-status" class="form-control" style="max-width:240px;">
+          <option value="todos">Todos</option>
+          <option value="novo">Novo</option>
+          <option value="em_andamento">Em andamento</option>
+          <option value="resolvido">Resolvido</option>
+        </select>
+        <span class="muted" id="list-count"></span>
+      </div>
+      <div id="occ-list" class="alert-list" aria-live="polite"></div>
+    </section>
+    <aside class="block sidebar-sticky">
+      <h2>Mapa rápido</h2>
+      <div class="block" style="margin-bottom:10px; padding:10px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <a class="btn neutral" href="#" id="btn-map2-leaflet" aria-pressed="true">SIMAD (interativo)</a>
+          <a class="btn neutral" href="#" id="btn-map2-google" aria-pressed="false">Google My Maps</a>
+        </div>
+      </div>
+      <div id="wrap2-leaflet" class="map-container" style="height:420px"><div id="monitor-map"></div></div>
+      <div id="wrap2-google" class="map-container" style="height:420px; display:none">
+        <iframe title="Mapa SIMAD rápido" src="https://www.google.com/maps/d/embed?mid=1KpxhWGNMwsupox2LP2TNlF0O3Tg7_PQ&ll=-23.209248525107284,-46.79934718885504&z=18" style="border:0; width:100%; height:100%;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+      <p class="muted" style="margin-top:8px">Nos cards, “Abrir no mapa” usa o My Maps já centralizado.</p>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="new-modal" aria-hidden="true" role="dialog" aria-labelledby="new-title">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <h2 id="new-title">Nova ocorrência</h2>
+      <a class="btn ghost" id="btn-close-new">Fechar</a>
+    </div>
+    <form id="new-form">
+      <div class="form-section">
+        <h3>Detalhes</h3>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="nf-titulo" class="form-label">Título</label>
+            <input type="text" id="nf-titulo" required placeholder="Ex.: Alagamento — Rua X, 123">
+            <span class="helper">Use um título curto e claro com localidade.</span>
+          </div>
+          <div class="field full">
+            <label for="nf-descricao" class="form-label">Descrição</label>
+            <textarea id="nf-descricao" required placeholder="Descreva brevemente a situação, danos, encaminhamentos..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Classificação</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="nf-status" class="form-label">Status</label>
+            <select id="nf-status" required>
+              <option value="novo">Novo</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="resolvido">Resolvido</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nf-gravidade" class="form-label">Gravidade</label>
+            <select id="nf-gravidade" required>
+              <option value="baixo">Baixo</option>
+              <option value="médio">Médio</option>
+              <option value="alto">Alto</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Localização</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="nf-lat" class="form-label">Latitude</label>
+            <input type="number" step="any" id="nf-lat" required placeholder="-23.20">
+            <span class="helper">Em breve: preencher com clique no mapa.</span>
+          </div>
+          <div class="field">
+            <label for="nf-lng" class="form-label">Longitude</label>
+            <input type="number" step="any" id="nf-lng" required placeholder="-46.77">
+          </div>
+          <div class="field full">
+            <label for="nf-data" class="form-label">Data/Hora</label>
+            <input type="text" id="nf-data" placeholder="(opcional) yyyy-mm-dd hh:mm">
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <button class="btn primary" type="submit" style="border:none">Salvar ocorrência</button>
+        <a class="btn neutral" id="btn-cancel-new">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>&copy; <span id="year"></span> SIMAD — Defesa Civil</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.js" crossorigin="anonymous"></script>
+<script src="simad_identidade_visual_theme.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const ocorrencias = [
+    { id: 1, titulo: "Queda de árvore — Rua Itália, 34", descricao: "Tronco com podridão basal, risco alto. Avaliação realizada, recomendada supressão.", status: "em_andamento", gravidade: "alto", data: "2025-10-20 10:35", lat: -23.2066, lng: -46.7721 },
+    { id: 2, titulo: "Alagamento — Jardim Brasília", descricao: "Acúmulo de água em via, sem vítimas.", status: "novo", gravidade: "médio", data: "2025-10-21 08:10", lat: -23.2012, lng: -46.7619 },
+    { id: 3, titulo: "Risco de deslizamento — Botujuru", descricao: "Talude com fissuras na base, solo saturado.", status: "em_andamento", gravidade: "alto", data: "2025-10-19 22:14", lat: -23.2267, lng: -46.7895 }
+  ];
+  const qs = (s,el=document)=>el.querySelector(s);
+  const byStatus = s => s === "todos" ? ocorrencias : ocorrencias.filter(o => o.status === s);
+  const fmtData = dstr => { const d = new Date(dstr.replace(' ','T')); return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+  function markerStyle(g){ if(g==='alto') return {color:'#991b1b', fillColor:'#e11d48'}; if(g==='médio') return {color:'#92400e', fillColor:'#f59e0b'}; return {color:'#166534', fillColor:'#16a34a'}; }
+
+  let map, markersGroup, lightLayer, darkLayer, leafletReady=false;
+  function initMap(){
+    if(leafletReady) return;
+    leafletReady = true;
+    map = L.map('monitor-map', { gestureHandling: true }).setView([-23.207,-46.77], 13);
+    lightLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 20, attribution: '&copy; OpenStreetMap'});
+    darkLayer  = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom: 20, attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>'});
+    const isDark = document.documentElement.classList.contains('theme-dark');
+    (isDark ? darkLayer : lightLayer).addTo(map);
+    markersGroup = L.featureGroup().addTo(map);
+    ocorrencias.forEach(addOccurrenceToMap);
+    if(ocorrencias.length) map.fitBounds(markersGroup.getBounds().pad(0.2));
+  }
+  function addOccurrenceToMap(o){
+    const s = markerStyle(o.gravidade);
+    L.circleMarker([o.lat,o.lng], {radius:9, weight:2, color:s.color, fillColor:s.fillColor, fillOpacity:.9})
+      .addTo(markersGroup)
+      .bindPopup(`<strong>${o.titulo}</strong><br/>${o.descricao}<br/><span style="font-size:12px;color:#93a3b8">${fmtData(o.data)}</span>`);
+  }
+  window.addEventListener('themechanged', (e)=>{
+    if(!map) return;
+    const mode = e.detail.mode;
+    const hasDark = map.hasLayer(darkLayer);
+    const hasLight = map.hasLayer(lightLayer);
+    if(mode==='dark' && !hasDark){ lightLayer.remove(); darkLayer.addTo(map); }
+    if(mode==='light' && !hasLight){ darkLayer.remove(); lightLayer.addTo(map); }
+  });
+
+  function renderLista(status="todos"){
+    const data = byStatus(status);
+    const wrap = qs('#occ-list');
+    wrap.innerHTML = "";
+    qs('#list-count').textContent = `${data.length} registro(s)`;
+    data.forEach(o=>{
+      const url = `https://www.google.com/maps/d/viewer?mid=1KpxhWGNMwsupox2LP2TNlF0O3Tg7_PQ&ll=${o.lat},${o.lng}&z=18`;
+      const el = document.createElement('article');
+      el.className = 'alert-item';
+      el.innerHTML = `
+        <div>
+          <div class="alert-title">${o.titulo}</div>
+          <p class="alert-description">${o.descricao}</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="badge status-badge">${o.status.replace('_',' ')}</span>
+            <span class="badge gravidade-badge">${o.gravidade}</span>
+            <span class="muted">${fmtData(o.data)}</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a class="btn neutral" href="#" onclick="map && map.setView([${o.lat},${o.lng}],15); return false;">Leaflet</a>
+          <a class="btn neutral" href="${url}" target="_blank" rel="noopener">Google</a>
+        </div>`;
+      wrap.appendChild(el);
+    });
+  }
+
+  function openNewModal(){ qs('#new-modal').setAttribute('aria-hidden','false'); }
+  function closeNewModal(){ qs('#new-modal').setAttribute('aria-hidden','true'); }
+  document.addEventListener('click', e=>{
+    const openBtn  = e.target.closest('#btn-new, #btn-new-list');
+    const closeBtn = e.target.closest('#btn-close-new, #btn-cancel-new');
+    if(openBtn){ e.preventDefault(); openNewModal(); }
+    if(closeBtn){ e.preventDefault(); closeNewModal(); }
+  });
+  qs('#new-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const titulo = qs('#nf-titulo').value.trim();
+    const descricao = qs('#nf-descricao').value.trim();
+    const status = qs('#nf-status').value;
+    const gravidade = qs('#nf-gravidade').value;
+    const lat = parseFloat(qs('#nf-lat').value);
+    const lng = parseFloat(qs('#nf-lng').value);
+    let data = qs('#nf-data').value.trim();
+    if(!titulo || !descricao || isNaN(lat) || isNaN(lng)){ alert('Preencha título, descrição e coordenadas.'); return; }
+    if(!data){ const d = new Date(); data = d.toISOString().slice(0,16).replace('T',' '); }
+    const id = (Math.max(...ocorrencias.map(o=>o.id)) || 0) + 1;
+    const novo = { id, titulo, descricao, status, gravidade, lat, lng, data };
+    ocorrencias.unshift(novo);
+    if(map) addOccurrenceToMap(novo);
+    renderLista(document.getElementById('filter-status').value);
+    if(map) map.setView([lat,lng], 15);
+    qs('#new-form').reset();
+    closeNewModal();
+  });
+  document.getElementById('filter-status').addEventListener('change', e=> renderLista(e.target.value));
+  renderLista('todos');
+
+  // Toggle for sidebar map
+  const btnL = document.getElementById('btn-map2-leaflet');
+  const btnG = document.getElementById('btn-map2-google');
+  const wL = document.getElementById('wrap2-leaflet');
+  const wG = document.getElementById('wrap2-google');
+  function setChoice2(kind){
+    if(kind==='google'){ wL.style.display='none'; wG.style.display='block'; btnL.setAttribute('aria-pressed','false'); btnG.setAttribute('aria-pressed','true'); }
+    else{ wG.style.display='none'; wL.style.display='block'; btnL.setAttribute('aria-pressed','true'); btnG.setAttribute('aria-pressed','false'); initMap(); setTimeout(()=> map && map.invalidateSize(), 100); }
+    try{ localStorage.setItem('simad-map2-choice', kind); }catch(e){}
+  }
+  btnL.addEventListener('click', e=>{ e.preventDefault(); setChoice2('leaflet'); });
+  btnG.addEventListener('click', e=>{ e.preventDefault(); setChoice2('google'); });
+  (function(){
+    const saved = localStorage.getItem('simad-map2-choice') || 'leaflet';
+    setChoice2(saved);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SIMAD - Relatórios</title>
+  <link rel="stylesheet" href="simad_identidade_visual_styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <!-- dc-theme-prepaint --><script>(function(){try{var t=localStorage.getItem("dc-theme")||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");if(t==="dark") document.documentElement.classList.add("theme-dark");}catch(e){}})();</script>
+</head>
+<body class="simad-bg">
+
+  <header>
+    <div class="brandbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <span>SIMAD — Defesa Civil</span>
+      </div>
+      <div class="actions" style="display:flex; gap:10px; align-items:center;">
+        <label class="theme-switch dc-theme-switch" title="Alternar tema claro/escuro">
+          <input type="checkbox" aria-label="Alternar tema claro/escuro"><span class="slider"></span><span class="label">Claro</span>
+        </label>
+        <a class="btn" href="simad_identidade_visual_monitoramento.html" title="Monitoramento">Monitoramento</a>
+        <a class="btn primary" href="simad_identidade_visual_ocorrencias.html" title="Nova ocorrência">Nova ocorrência</a>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-inner">
+        <div class="tabs" role="tablist" aria-label="Navegação">
+          <a class="tab" href="index.html">Visão geral</a>
+          <a class="tab" href="simad_identidade_visual_monitoramento.html">Monitoramento</a>
+          <a class="tab" href="simad_identidade_visual_ocorrencias.html">Ocorrências</a>
+          <a class="tab active" href="simad_identidade_visual_relatorios.html">Relatórios</a>
+          <a class="tab" href="simad_identidade_visual_alerta.html">Emitir alerta</a>
+        </div>
+        <div class="quick">
+          <span class="chip"><span class="dot"></span> Operação normal</span>
+          <span class="chip">AWI alto</span>
+          <span class="chip">Plantão 24h</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+<div class="container">
+  <h1>Relatórios</h1>
+  <section class="block">
+    <h2>Exportações</h2>
+    <p class="muted">Gere PDF e planilhas de operação por período, status ou gravidade.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn neutral" href="#">Exportar CSV</a>
+      <a class="btn neutral" href="relatorios/simad_identidade_visual_resumo_semanal_modelo.csv" target="_blank" rel="noopener">Baixar CSV modelo</a>
+    </div>
+  </section>
+  <section class="block" style="margin-top:20px;">
+    <h2>Modelos</h2>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn neutral" href="relatorios/simad_identidade_visual_relatorio_diario_modelo.html" target="_blank" rel="noopener">Relatório diário de plantão (modelo HTML)</a>
+      <a class="btn neutral" href="relatorios/simad_identidade_visual_resumo_semanal_modelo.html" target="_blank" rel="noopener">Resumo semanal (modelo HTML)</a>
+      <a class="btn neutral" href="relatorios/simad_identidade_visual_mapa_calor_modelo.html" target="_blank" rel="noopener">Mapa de calor de risco (modelo HTML)</a>
+    </div>
+  </section>
+</div>
+<footer>&copy; <span id="year"></span> SIMAD — Defesa Civil</footer>
+<script src="simad_identidade_visual_theme.js"></script>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
